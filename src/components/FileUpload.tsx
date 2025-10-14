@@ -7,7 +7,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
 
 const FILE_SIZE = 10485760; // 10MB
-const SUPPORTED_FORMATS = ["application/pdf"];
+const SUPPORTED_FORMATS = ["application/pdf", "image/png", "image/jpeg"];
 
 const schema = yup.object().shape({
   file: yup
@@ -17,7 +17,7 @@ const schema = yup.object().shape({
       if (!value || value.length === 0) return false;
       return value[0].size <= FILE_SIZE;
     })
-    .test("fileType", "Only PDF files are allowed", (value) => {
+    .test("fileType", "Only PDF, PNG, and JPG files are allowed", (value) => {
       if (!value || value.length === 0) return false;
       return SUPPORTED_FORMATS.includes(value[0].type);
     }),
@@ -28,15 +28,19 @@ type UploadFormData = yup.InferType<typeof schema>;
 export const FileUpload = ({ onUpload }: { onUpload: (file: File) => void }) => {
   const { toast } = useToast();
   const [isDragging, setIsDragging] = useState(false);
+  const [selectedFileName, setSelectedFileName] = useState<string | null>(null);
   const {
     register,
     handleSubmit,
     formState: { errors },
     reset,
     setValue,
+    watch,
   } = useForm<UploadFormData>({
     resolver: yupResolver(schema),
   });
+
+  const fileList = watch("file");
 
   const onSubmit = (data: UploadFormData) => {
     if (data.file && data.file.length > 0) {
@@ -47,6 +51,7 @@ export const FileUpload = ({ onUpload }: { onUpload: (file: File) => void }) => 
         description: `${file.name} has been uploaded.`,
       });
       reset();
+      setSelectedFileName(null);
     }
   };
 
@@ -68,6 +73,13 @@ export const FileUpload = ({ onUpload }: { onUpload: (file: File) => void }) => 
       const dataTransfer = new DataTransfer();
       dataTransfer.items.add(files[0]);
       setValue("file", dataTransfer.files, { shouldValidate: true });
+      setSelectedFileName(files[0].name);
+    }
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files.length > 0) {
+      setSelectedFileName(e.target.files[0].name);
     }
   };
 
@@ -93,17 +105,23 @@ export const FileUpload = ({ onUpload }: { onUpload: (file: File) => void }) => 
             </div>
             <div>
               <p className="text-lg font-semibold text-foreground mb-1">
-                Drop your PDF file here
+                {selectedFileName || (fileList && fileList.length > 0 ? fileList[0].name : "Drop your file here")}
               </p>
               <p className="text-sm text-muted-foreground">
-                or click to browse (max 10MB)
+                {selectedFileName || (fileList && fileList.length > 0) 
+                  ? "File selected - click upload to proceed" 
+                  : "PDF, PNG, or JPG (max 10MB)"}
               </p>
             </div>
             <input
               type="file"
               {...register("file")}
+              onChange={(e) => {
+                register("file").onChange(e);
+                handleFileChange(e);
+              }}
               className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-              accept=".pdf"
+              accept=".pdf,.png,.jpg,.jpeg"
             />
           </div>
         </div>
