@@ -1,10 +1,12 @@
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import * as yup from "yup";
-import { Upload, File } from "lucide-react";
+import { Upload, File, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
+import { useMutation } from "@tanstack/react-query";
+import { documentsApi } from "@/services/api";
 
 const FILE_SIZE = 10485760; // 10MB
 const SUPPORTED_FORMATS = ["application/pdf", "image/png", "image/jpeg"];
@@ -25,7 +27,7 @@ const schema = yup.object().shape({
 
 type UploadFormData = yup.InferType<typeof schema>;
 
-export const FileUpload = ({ onUpload }: { onUpload: (file: File) => void }) => {
+export const FileUpload = ({ onUploadSuccess }: { onUploadSuccess: () => void }) => {
   const { toast } = useToast();
   const [isDragging, setIsDragging] = useState(false);
   const [selectedFileName, setSelectedFileName] = useState<string | null>(null);
@@ -42,16 +44,30 @@ export const FileUpload = ({ onUpload }: { onUpload: (file: File) => void }) => 
 
   const fileList = watch("file");
 
-  const onSubmit = (data: UploadFormData) => {
-    if (data.file && data.file.length > 0) {
-      const file = data.file[0];
-      onUpload(file);
+  const uploadMutation = useMutation({
+    mutationFn: documentsApi.uploadDocument,
+    onSuccess: (data) => {
       toast({
         title: "File uploaded successfully",
-        description: `${file.name} has been uploaded.`,
+        description: `${data.filename} has been processed.`,
       });
       reset();
       setSelectedFileName(null);
+      onUploadSuccess();
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Upload failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const onSubmit = (data: UploadFormData) => {
+    if (data.file && data.file.length > 0) {
+      const file = data.file[0];
+      uploadMutation.mutate(file);
     }
   };
 
@@ -137,9 +153,19 @@ export const FileUpload = ({ onUpload }: { onUpload: (file: File) => void }) => 
           type="submit" 
           className="w-full bg-gradient-to-r from-primary to-accent hover:opacity-90 transition-opacity"
           size="lg"
+          disabled={uploadMutation.isPending}
         >
-          <Upload className="mr-2 h-5 w-5" />
-          Upload Document
+          {uploadMutation.isPending ? (
+            <>
+              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+              Uploading...
+            </>
+          ) : (
+            <>
+              <Upload className="mr-2 h-5 w-5" />
+              Upload Document
+            </>
+          )}
         </Button>
       </form>
     </div>

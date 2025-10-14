@@ -1,40 +1,14 @@
-import { useState } from "react";
 import { FileUpload } from "@/components/FileUpload";
 import { DocumentList } from "@/components/DocumentList";
 import { FileText } from "lucide-react";
-
-type Document = {
-  id: number;
-  filename: string;
-  created_date: string;
-  modified_date: string;
-  ocr_accuracy: number | null;
-  refined_data: any | null;
-};
+import { useQuery } from "@tanstack/react-query";
+import { documentsApi } from "@/services/api";
 
 const Index = () => {
-  const [documents, setDocuments] = useState<Document[]>([
-    {
-      id: 1,
-      filename: "test.pdf",
-      created_date: "2025-10-13T07:17:22.048151",
-      modified_date: "2025-10-13T07:17:22.048157",
-      ocr_accuracy: null,
-      refined_data: null,
-    },
-  ]);
-
-  const handleUpload = (file: File) => {
-    const newDoc: Document = {
-      id: documents.length + 1,
-      filename: file.name,
-      created_date: new Date().toISOString(),
-      modified_date: new Date().toISOString(),
-      ocr_accuracy: null,
-      refined_data: null,
-    };
-    setDocuments([newDoc, ...documents]);
-  };
+  const { data: documents = [], isLoading, refetch } = useQuery({
+    queryKey: ["documents"],
+    queryFn: documentsApi.getDocuments,
+  });
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-background to-accent/5">
@@ -53,11 +27,17 @@ const Index = () => {
 
         <div className="space-y-12 max-w-6xl mx-auto">
           <section>
-            <FileUpload onUpload={handleUpload} />
+            <FileUpload onUploadSuccess={refetch} />
           </section>
 
           <section>
-            <DocumentList documents={documents} />
+            {isLoading ? (
+              <div className="text-center py-12">
+                <p className="text-muted-foreground">Loading documents...</p>
+              </div>
+            ) : (
+              <DocumentList documents={documents} />
+            )}
           </section>
         </div>
       </div>
