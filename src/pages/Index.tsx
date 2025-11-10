@@ -3,9 +3,14 @@ import { DocumentList } from "@/components/DocumentList";
 import { FileText } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { documentsApi } from "@/services/api";
+import DynamicForm from "@/components/DynamicForm";
 
 const Index = () => {
-  const { data: documents = [], isLoading, refetch } = useQuery({
+  const {
+    data: documents = [],
+    isLoading,
+    refetch,
+  } = useQuery({
     queryKey: ["documents"],
     queryFn: documentsApi.getDocuments,
   });
